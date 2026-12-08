@@ -11,8 +11,10 @@ interface CardItemProps {
   card: Card;
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  onSectionUpdate?: (id: string, label: string | null) => void;
   onReactionChange?: (cardId: string, delta: number) => void;
   onOpenComments?: (card: Card) => void;
+  isCreator?: boolean;
   isCreatorOrOpen: boolean;
 }
 
@@ -20,14 +22,21 @@ function CardItem({
   card,
   onDelete,
   onColorChange,
+  onSectionUpdate,
   onReactionChange,
   onOpenComments,
+  isCreator = false,
   isCreatorOrOpen,
 }: CardItemProps) {
   if (card.type === "section") {
     return (
       <div className="mb-2 mt-4">
-        <SectionDivider card={card} />
+        <SectionDivider
+          card={card}
+          isCreator={isCreator}
+          onDelete={onDelete}
+          onUpdateLabel={onSectionUpdate}
+        />
       </div>
     );
   }
@@ -43,6 +52,7 @@ function CardItem({
         card={card}
         onDelete={onDelete}
         onColorChange={onColorChange}
+        isCreator={isCreator}
         isCreatorOrOpen={isCreatorOrOpen}
       >
         {card.type === "text" && (
@@ -68,8 +78,10 @@ interface StreamViewProps {
   cards: Card[];
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  onSectionUpdate?: (id: string, label: string | null) => void;
   onReactionChange?: (cardId: string, delta: number) => void;
   onOpenComments?: (card: Card) => void;
+  isCreator?: boolean;
   isCreatorOrOpen: boolean;
 }
 
@@ -77,8 +89,10 @@ export default function StreamView({
   cards,
   onDelete,
   onColorChange,
+  onSectionUpdate,
   onReactionChange,
   onOpenComments,
+  isCreator = false,
   isCreatorOrOpen,
 }: StreamViewProps) {
   return (
@@ -89,8 +103,10 @@ export default function StreamView({
           card={card}
           onDelete={onDelete}
           onColorChange={onColorChange}
+          onSectionUpdate={onSectionUpdate}
           onReactionChange={onReactionChange}
           onOpenComments={onOpenComments}
+          isCreator={isCreator}
           isCreatorOrOpen={isCreatorOrOpen}
         />
       ))}

@@ -64,12 +64,20 @@ export default function CardGrid({
     );
   }
 
+  function handleSectionUpdate(id: string, label: string | null) {
+    onCardsChange(
+      cards.map((c) => (c.id === id ? { ...c, section_label: label } : c))
+    );
+  }
+
   function handleDragStart(event: DragStartEvent) {
+    if (!isCreator) return;
     setActiveId(event.active.id as string);
   }
 
   async function handleDragEnd(event: DragEndEvent) {
     setActiveId(null);
+    if (!isCreator) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
@@ -108,6 +116,7 @@ export default function CardGrid({
     cards,
     onDelete: handleDelete,
     onColorChange: handleColorChange,
+    onSectionUpdate: handleSectionUpdate,
     onReactionChange,
     onCommentChange,
     onOpenComments,
@@ -146,7 +155,9 @@ export default function CardGrid({
             }}
           >
             <p className="font-sans text-sm" style={{ color: "#71717A" }}>
-              {activeCard.title ?? activeCard.body?.slice(0, 60) ?? "Card"}
+              {activeCard.type === "section"
+                ? activeCard.section_label ?? "Section"
+                : activeCard.title ?? activeCard.body?.slice(0, 60) ?? "Card"}
             </p>
           </div>
         ) : null}

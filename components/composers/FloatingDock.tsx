@@ -8,6 +8,7 @@ interface FloatingDockProps {
   onAddImage: () => void;
   onAddSection: () => void;
   visible: boolean;
+  isCreator?: boolean;
 }
 
 export default function FloatingDock({
@@ -15,6 +16,7 @@ export default function FloatingDock({
   onAddImage,
   onAddSection,
   visible,
+  isCreator = false,
 }: FloatingDockProps) {
   const actions = [
     {
@@ -31,13 +33,17 @@ export default function FloatingDock({
       onClick: onAddImage,
       color: "#18181B",
     },
-    {
-      id: "add-section",
-      icon: Minus,
-      label: "Section",
-      onClick: onAddSection,
-      color: "#18181B",
-    },
+    ...(isCreator
+      ? [
+          {
+            id: "add-section",
+            icon: Minus,
+            label: "Section",
+            onClick: onAddSection,
+            color: "#18181B",
+          },
+        ]
+      : []),
   ];
 
   return (

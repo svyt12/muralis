@@ -292,7 +292,7 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
   }
 
   async function handleAddSection() {
-    if (!isCreatorOrOpen) return;
+    if (!creator) return;
     const label = prompt("Section label (optional):");
     try {
       const supabase = getSupabaseClient();
@@ -410,6 +410,7 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
         onAddImage={() => setImageOpen(true)}
         onAddSection={handleAddSection}
         visible={isCreatorOrOpen}
+        isCreator={creator}
       />
 
       {/* Composers */}

@@ -10,6 +10,7 @@ interface ColumnsViewProps {
   cards: Card[];
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  isCreator?: boolean;
   isCreatorOrOpen: boolean;
 }
 
@@ -22,6 +23,7 @@ export default function ColumnsView({
   cards,
   onDelete,
   onColorChange,
+  isCreator = false,
   isCreatorOrOpen,
 }: ColumnsViewProps) {
   // Group cards into columns by section dividers
@@ -78,6 +80,7 @@ export default function ColumnsView({
                   card={card}
                   onDelete={onDelete}
                   onColorChange={onColorChange}
+                  isCreator={isCreator}
                   isCreatorOrOpen={isCreatorOrOpen}
                 >
                   {card.type === "text" && <TextCard card={card} />}

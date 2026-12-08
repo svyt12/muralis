@@ -11,8 +11,10 @@ interface MoodboardViewProps {
   cards: Card[];
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  onSectionUpdate?: (id: string, label: string | null) => void;
   onReactionChange?: (cardId: string, delta: number) => void;
   onOpenComments?: (card: Card) => void;
+  isCreator?: boolean;
   isCreatorOrOpen: boolean;
 }
 
@@ -20,8 +22,10 @@ export default function MoodboardView({
   cards,
   onDelete,
   onColorChange,
+  onSectionUpdate,
   onReactionChange,
   onOpenComments,
+  isCreator = false,
   isCreatorOrOpen,
 }: MoodboardViewProps) {
   return (
@@ -30,7 +34,12 @@ export default function MoodboardView({
         if (card.type === "section") {
           return (
             <div key={card.id} className="masonry-item" style={{ columnSpan: "all" }}>
-              <SectionDivider card={card} />
+              <SectionDivider
+                card={card}
+                isCreator={isCreator}
+                onDelete={onDelete}
+                onUpdateLabel={onSectionUpdate}
+              />
             </div>
           );
         }
@@ -47,6 +56,7 @@ export default function MoodboardView({
               card={card}
               onDelete={onDelete}
               onColorChange={onColorChange}
+              isCreator={isCreator}
               isCreatorOrOpen={isCreatorOrOpen}
             >
               {card.type === "text" && (

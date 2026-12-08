@@ -14,6 +14,7 @@ interface LeaderboardViewProps {
   onColorChange: (id: string, color: string) => void;
   onReactionChange?: (cardId: string, delta: number) => void;
   onOpenComments?: (card: Card) => void;
+  isCreator?: boolean;
   isCreatorOrOpen: boolean;
 }
 
@@ -23,6 +24,7 @@ export default function LeaderboardView({
   onColorChange,
   onReactionChange,
   onOpenComments,
+  isCreator = false,
   isCreatorOrOpen,
 }: LeaderboardViewProps) {
   // Filter out section dividers and rank by total interactions (reactions + comments)
@@ -187,6 +189,7 @@ export default function LeaderboardView({
                   card={card}
                   onDelete={onDelete}
                   onColorChange={onColorChange}
+                  isCreator={isCreator}
                   isCreatorOrOpen={isCreatorOrOpen}
                 >
                   {card.type === "text" && (
