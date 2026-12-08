@@ -10,6 +10,7 @@ interface ColumnsViewProps {
   cards: Card[];
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  onCardUpdate?: (id: string, updates: Partial<Card>) => void;
   isCreator?: boolean;
   isCreatorOrOpen: boolean;
 }
@@ -23,6 +24,7 @@ export default function ColumnsView({
   cards,
   onDelete,
   onColorChange,
+  onCardUpdate,
   isCreator = false,
   isCreatorOrOpen,
 }: ColumnsViewProps) {
@@ -80,6 +82,7 @@ export default function ColumnsView({
                   card={card}
                   onDelete={onDelete}
                   onColorChange={onColorChange}
+                  onCardUpdate={onCardUpdate}
                   isCreator={isCreator}
                   isCreatorOrOpen={isCreatorOrOpen}
                 >

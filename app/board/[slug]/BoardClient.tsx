@@ -21,6 +21,7 @@ interface BoardClientProps {
 
 export default function BoardClient({ board, initialCards }: BoardClientProps) {
   const [cards, setCards] = useState<Card[]>(initialCards);
+  const [boardTitle, setBoardTitle] = useState(board.title);
   const [viewMode, setViewMode] = useState<ViewMode>("stream");
   const [boardMode, setBoardMode] = useState(board.mode);
   const [textOpen, setTextOpen] = useState(false);
@@ -289,6 +290,11 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
 
   const isCreatorOrOpen = creator || boardMode === "open";
 
+  function handleBoardTitleChange(newTitle: string) {
+    setBoardTitle(newTitle);
+    saveRecentBoard({ id: board.id, slug: board.slug, title: newTitle });
+  }
+
   function handleCardCreated(card: Card) {
     setCards((prev) => {
       if (prev.some((c) => c.id === card.id)) return prev;
@@ -338,8 +344,10 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
       {/* Header */}
       <BoardHeader
         board={board}
+        boardTitle={boardTitle}
         isCreator={creator}
         onModeChange={setBoardMode}
+        onTitleChange={handleBoardTitleChange}
       />
 
       {/* View switcher + board title on mobile */}
@@ -356,7 +364,7 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
         {/* Mobile board title */}
         <div className="sm:hidden text-center mb-2">
           <h1 className="font-serif text-lg" style={{ color: "#18181B" }}>
-            {board.title}
+            {boardTitle}
           </h1>
         </div>
         <div className="flex justify-center">

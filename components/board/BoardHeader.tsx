@@ -2,25 +2,74 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Share2, Lock, Globe, Check } from "lucide-react";
+import { Share2, Lock, Globe, Check, Pencil } from "lucide-react";
 import toast from "react-hot-toast";
+import Modal from "@/components/ui/Modal";
 import { getSupabaseClient } from "@/lib/supabase";
 import type { Board } from "@/lib/types";
 
 interface BoardHeaderProps {
   board: Board;
+  boardTitle?: string;
   isCreator: boolean;
   onModeChange?: (mode: "open" | "view_only") => void;
+  onTitleChange?: (title: string) => void;
 }
 
 export default function BoardHeader({
   board,
+  boardTitle,
   isCreator,
   onModeChange,
+  onTitleChange,
 }: BoardHeaderProps) {
   const [mode, setMode] = useState(board.mode);
   const [toggling, setToggling] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(boardTitle ?? board.title);
+  const [savingTitle, setSavingTitle] = useState(false);
+
+  const displayTitle = boardTitle ?? board.title;
+
+  function openRenameModal() {
+    if (!isCreator) return;
+    setTitleDraft(displayTitle);
+    setRenameOpen(true);
+  }
+
+  async function handleRenameSubmit() {
+    if (!isCreator || savingTitle) return;
+    const trimmed = titleDraft.trim() || "Untitled Board";
+    if (trimmed === displayTitle) {
+      setRenameOpen(false);
+      return;
+    }
+
+    setSavingTitle(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from("boards")
+        .update({ title: trimmed })
+        .eq("id", board.id)
+        .select("id");
+
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("Board rename was not persisted");
+      }
+
+      onTitleChange?.(trimmed);
+      setRenameOpen(false);
+      toast.success("Board renamed");
+    } catch (err) {
+      console.error("Failed to rename board:", err);
+      toast.error("Could not rename board");
+    } finally {
+      setSavingTitle(false);
+    }
+  }
 
   async function handleShare() {
     const url = typeof window !== "undefined" ? window.location.href : "";
@@ -61,7 +110,8 @@ export default function BoardHeader({
   }
 
   return (
-    <header
+    <>
+      <header
       className="sticky top-0 z-30 w-full"
       style={{
         background: "rgba(249,249,251,0.92)",
@@ -83,12 +133,29 @@ export default function BoardHeader({
 
         {/* Center: Board title + subtitle */}
         <div className="flex-1 min-w-0 text-center hidden sm:block">
-          <h1
-            className="font-serif text-lg truncate"
-            style={{ color: "#18181B", letterSpacing: "-0.01em" }}
-          >
-            {board.title}
-          </h1>
+          <div className="inline-flex items-center justify-center gap-1.5 max-w-full">
+            <h1
+              onClick={openRenameModal}
+              className={`font-serif text-lg truncate ${
+                isCreator ? "cursor-pointer hover:opacity-75 transition-opacity" : ""
+              }`}
+              style={{ color: "#18181B", letterSpacing: "-0.01em" }}
+              title={isCreator ? "Click to rename board" : undefined}
+            >
+              {displayTitle}
+            </h1>
+            {isCreator && (
+              <button
+                type="button"
+                onClick={openRenameModal}
+                className="p-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
+                title="Rename board"
+                aria-label="Rename board"
+              >
+                <Pencil size={13} />
+              </button>
+            )}
+          </div>
           {board.subtitle && (
             <p
               className="font-sans text-xs truncate"
@@ -152,5 +219,70 @@ export default function BoardHeader({
         </div>
       </div>
     </header>
+
+      {/* Rename board modal */}
+      <Modal
+        open={renameOpen}
+        onClose={() => {
+          if (!savingTitle) setRenameOpen(false);
+        }}
+        title="Rename board"
+        maxWidth={420}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleRenameSubmit();
+          }}
+        >
+          <label
+            className="block font-sans text-xs font-medium mb-1.5"
+            style={{ color: "#71717A" }}
+          >
+            Board title
+          </label>
+          <input
+            type="text"
+            value={titleDraft}
+            onChange={(e) => setTitleDraft(e.target.value)}
+            placeholder="Untitled Board"
+            autoFocus
+            disabled={savingTitle}
+            className="w-full px-3.5 py-2.5 rounded-xl font-sans text-sm outline-none transition-colors mb-5"
+            style={{
+              background: "#F9F9FB",
+              border: "1px solid #EAEAEF",
+              color: "#18181B",
+            }}
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={savingTitle}
+              onClick={() => setRenameOpen(false)}
+              className="px-4 py-2 rounded-xl font-sans text-sm font-medium transition-colors"
+              style={{
+                background: "#F4F4F6",
+                color: "#18181B",
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingTitle}
+              className="px-4 py-2 rounded-xl font-sans text-sm font-semibold transition-colors"
+              style={{
+                background: "#18181B",
+                color: "#FFFFFF",
+                opacity: savingTitle ? 0.6 : 1,
+              }}
+            >
+              {savingTitle ? "Saving..." : "Save"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </>
   );
 }

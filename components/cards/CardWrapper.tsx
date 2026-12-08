@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, Palette, GripVertical } from "lucide-react";
+import { Trash2, Palette, GripVertical, Pencil } from "lucide-react";
 import toast from "react-hot-toast";
 import ColorPicker from "./ColorPicker";
 import Modal from "@/components/ui/Modal";
@@ -17,6 +17,7 @@ interface CardWrapperProps {
   children: React.ReactNode;
   onDelete?: (id: string) => void;
   onColorChange?: (id: string, color: string) => void;
+  onCardUpdate?: (id: string, updates: Partial<Card>) => void;
   isCreator?: boolean;
   boardMode?: "open" | "view_only";
   isCreatorOrOpen?: boolean;
@@ -27,6 +28,7 @@ export default function CardWrapper({
   children,
   onDelete,
   onColorChange,
+  onCardUpdate,
   isCreator = false,
   boardMode = "open",
   isCreatorOrOpen = false,
@@ -34,6 +36,10 @@ export default function CardWrapper({
   const [hovered, setHovered] = useState(false);
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(card.title ?? "");
+  const [bodyDraft, setBodyDraft] = useState(card.body ?? "");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [localColor, setLocalColor] = useState(card.card_color);
   const [deleting, setDeleting] = useState(false);
 
@@ -85,6 +91,59 @@ export default function CardWrapper({
     }
   }
 
+  function openEditModal() {
+    if (!isMine) return;
+    setTitleDraft(card.title ?? "");
+    setBodyDraft(card.body ?? "");
+    setShowColorPicker(false);
+    setShowEditModal(true);
+  }
+
+  async function saveCardEdit() {
+    if (!isMine || savingEdit) return;
+    const trimmedTitle = titleDraft.trim();
+    const trimmedBody = bodyDraft.trim();
+
+    if (card.type === "text" && !trimmedTitle && !trimmedBody) {
+      toast.error("Card cannot be empty");
+      return;
+    }
+
+    const updates: Partial<Card> =
+      card.type === "text"
+        ? {
+            title: trimmedTitle || null,
+            body: trimmedBody || null,
+          }
+        : {
+            title: trimmedTitle || null,
+          };
+
+    setSavingEdit(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from("cards")
+        .update(updates)
+        .eq("id", card.id)
+        .select("id");
+
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("Card update was not persisted");
+      }
+
+      onCardUpdate?.(card.id, updates);
+      setShowEditModal(false);
+      toast.success("Card updated");
+    } catch (err) {
+      console.error("Failed to update card:", err);
+      toast.error("Could not update card");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   async function confirmDelete() {
     if (!canEditOrDelete || !onDelete || deleting) return;
     setDeleting(true);
@@ -133,9 +192,27 @@ export default function CardWrapper({
           </div>
         )}
 
-        {/* Action menu (Color Picker + Delete) — strictly for card author or creator */}
-        {canEditOrDelete && (
+        {/* Action menu (Edit + Color Picker + Delete) — strictly for card author or creator */}
+        {(canEditOrDelete || isMine) && (
           <div className="absolute top-2 right-2 flex gap-1 z-10 opacity-70 group-hover:opacity-100 transition-opacity">
+            {/* Edit card button (card owner only) */}
+            {isMine && (
+              <button
+                type="button"
+                onClick={openEditModal}
+                className="p-1.5 rounded-lg transition-colors hover:bg-white shadow-xs"
+                style={{
+                  background: "rgba(255,255,255,0.85)",
+                  border: "1px solid #EAEAEF",
+                  color: "#71717A",
+                }}
+                title="Edit card"
+                aria-label="Edit card"
+              >
+                <Pencil size={13} />
+              </button>
+            )}
+
             {/* Color picker toggle */}
             <button
               type="button"
@@ -232,6 +309,99 @@ export default function CardWrapper({
             {deleting ? "Deleting..." : "Delete"}
           </button>
         </div>
+      </Modal>
+
+      {/* Edit card modal (card owner only) */}
+      <Modal
+        open={showEditModal}
+        onClose={() => {
+          if (!savingEdit) setShowEditModal(false);
+        }}
+        title="Edit card"
+        maxWidth={460}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveCardEdit();
+          }}
+        >
+          <div className="space-y-4 mb-5">
+            <div>
+              <label
+                className="block font-sans text-xs font-medium mb-1.5"
+                style={{ color: "#71717A" }}
+              >
+                {card.type === "image" ? "Caption (optional)" : "Title (optional)"}
+              </label>
+              <input
+                type="text"
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                placeholder={card.type === "image" ? "Add a caption..." : "Card title"}
+                autoFocus
+                disabled={savingEdit}
+                className="w-full px-3.5 py-2.5 rounded-xl font-sans text-sm outline-none transition-colors"
+                style={{
+                  background: "#F9F9FB",
+                  border: "1px solid #EAEAEF",
+                  color: "#18181B",
+                }}
+              />
+            </div>
+
+            {card.type === "text" && (
+              <div>
+                <label
+                  className="block font-sans text-xs font-medium mb-1.5"
+                  style={{ color: "#71717A" }}
+                >
+                  Body
+                </label>
+                <textarea
+                  value={bodyDraft}
+                  onChange={(e) => setBodyDraft(e.target.value)}
+                  placeholder="Write your thoughts..."
+                  rows={4}
+                  disabled={savingEdit}
+                  className="w-full px-3.5 py-2.5 rounded-xl font-sans text-sm outline-none resize-none transition-colors"
+                  style={{
+                    background: "#F9F9FB",
+                    border: "1px solid #EAEAEF",
+                    color: "#18181B",
+                  }}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={savingEdit}
+              onClick={() => setShowEditModal(false)}
+              className="px-4 py-2 rounded-xl font-sans text-sm font-medium transition-colors"
+              style={{
+                background: "#F4F4F6",
+                color: "#18181B",
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingEdit}
+              className="px-4 py-2 rounded-xl font-sans text-sm font-semibold transition-colors"
+              style={{
+                background: "#18181B",
+                color: "#FFFFFF",
+                opacity: savingEdit ? 0.6 : 1,
+              }}
+            >
+              {savingEdit ? "Saving..." : "Save"}
+            </button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

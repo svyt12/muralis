@@ -11,6 +11,7 @@ interface CardItemProps {
   card: Card;
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  onCardUpdate?: (id: string, updates: Partial<Card>) => void;
   onSectionUpdate?: (id: string, label: string | null) => void;
   onReactionChange?: (cardId: string, delta: number) => void;
   onOpenComments?: (card: Card) => void;
@@ -22,6 +23,7 @@ function CardItem({
   card,
   onDelete,
   onColorChange,
+  onCardUpdate,
   onSectionUpdate,
   onReactionChange,
   onOpenComments,
@@ -52,6 +54,7 @@ function CardItem({
         card={card}
         onDelete={onDelete}
         onColorChange={onColorChange}
+        onCardUpdate={onCardUpdate}
         isCreator={isCreator}
         isCreatorOrOpen={isCreatorOrOpen}
       >
@@ -78,6 +81,7 @@ interface StreamViewProps {
   cards: Card[];
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  onCardUpdate?: (id: string, updates: Partial<Card>) => void;
   onSectionUpdate?: (id: string, label: string | null) => void;
   onReactionChange?: (cardId: string, delta: number) => void;
   onOpenComments?: (card: Card) => void;
@@ -89,6 +93,7 @@ export default function StreamView({
   cards,
   onDelete,
   onColorChange,
+  onCardUpdate,
   onSectionUpdate,
   onReactionChange,
   onOpenComments,
@@ -103,6 +108,7 @@ export default function StreamView({
           card={card}
           onDelete={onDelete}
           onColorChange={onColorChange}
+          onCardUpdate={onCardUpdate}
           onSectionUpdate={onSectionUpdate}
           onReactionChange={onReactionChange}
           onOpenComments={onOpenComments}

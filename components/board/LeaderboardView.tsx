@@ -12,6 +12,7 @@ interface LeaderboardViewProps {
   cards: Card[];
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  onCardUpdate?: (id: string, updates: Partial<Card>) => void;
   onReactionChange?: (cardId: string, delta: number) => void;
   onOpenComments?: (card: Card) => void;
   isCreator?: boolean;
@@ -22,6 +23,7 @@ export default function LeaderboardView({
   cards,
   onDelete,
   onColorChange,
+  onCardUpdate,
   onReactionChange,
   onOpenComments,
   isCreator = false,
@@ -189,6 +191,7 @@ export default function LeaderboardView({
                   card={card}
                   onDelete={onDelete}
                   onColorChange={onColorChange}
+                  onCardUpdate={onCardUpdate}
                   isCreator={isCreator}
                   isCreatorOrOpen={isCreatorOrOpen}
                 >

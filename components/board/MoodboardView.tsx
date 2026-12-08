@@ -11,6 +11,7 @@ interface MoodboardViewProps {
   cards: Card[];
   onDelete: (id: string) => void;
   onColorChange: (id: string, color: string) => void;
+  onCardUpdate?: (id: string, updates: Partial<Card>) => void;
   onSectionUpdate?: (id: string, label: string | null) => void;
   onReactionChange?: (cardId: string, delta: number) => void;
   onOpenComments?: (card: Card) => void;
@@ -22,6 +23,7 @@ export default function MoodboardView({
   cards,
   onDelete,
   onColorChange,
+  onCardUpdate,
   onSectionUpdate,
   onReactionChange,
   onOpenComments,
@@ -56,6 +58,7 @@ export default function MoodboardView({
               card={card}
               onDelete={onDelete}
               onColorChange={onColorChange}
+              onCardUpdate={onCardUpdate}
               isCreator={isCreator}
               isCreatorOrOpen={isCreatorOrOpen}
             >

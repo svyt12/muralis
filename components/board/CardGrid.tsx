@@ -71,6 +71,12 @@ export default function CardGrid({
     );
   }
 
+  function handleCardUpdate(id: string, updates: Partial<Card>) {
+    onCardsChange(
+      cards.map((c) => (c.id === id ? { ...c, ...updates } : c))
+    );
+  }
+
   function handleDragStart(event: DragStartEvent) {
     if (!isCreator) return;
     setActiveId(event.active.id as string);
@@ -123,6 +129,7 @@ export default function CardGrid({
     cards,
     onDelete: handleDelete,
     onColorChange: handleColorChange,
+    onCardUpdate: handleCardUpdate,
     onSectionUpdate: handleSectionUpdate,
     onReactionChange,
     onCommentChange,
