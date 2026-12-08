@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import ColorPicker from "./ColorPicker";
 import Modal from "@/components/ui/Modal";
 import { getSupabaseClient } from "@/lib/supabase";
+import { checkContentModeration } from "@/lib/clientModeration";
 import { isMyCard, removeMyCard } from "@/lib/utils";
 import type { Card } from "@/lib/types";
 
@@ -109,18 +110,23 @@ export default function CardWrapper({
       return;
     }
 
-    const updates: Partial<Card> =
-      card.type === "text"
-        ? {
-            title: trimmedTitle || null,
-            body: trimmedBody || null,
-          }
-        : {
-            title: trimmedTitle || null,
-          };
+    const updates: Partial<Card> = {
+      title: trimmedTitle || null,
+      body: trimmedBody || null,
+    };
 
     setSavingEdit(true);
     try {
+      const mod = await checkContentModeration({
+        title: trimmedTitle || undefined,
+        body: trimmedBody || undefined,
+        contextType: "edit",
+      });
+      if (!mod.allowed) {
+        toast.error(mod.reason ?? "Your edit was flagged as inappropriate.");
+        return;
+      }
+
       const supabase = getSupabaseClient();
       const { data, error } = await supabase
         .from("cards")
@@ -350,29 +356,27 @@ export default function CardWrapper({
               />
             </div>
 
-            {card.type === "text" && (
-              <div>
-                <label
-                  className="block font-sans text-xs font-medium mb-1.5"
-                  style={{ color: "#71717A" }}
-                >
-                  Body
-                </label>
-                <textarea
-                  value={bodyDraft}
-                  onChange={(e) => setBodyDraft(e.target.value)}
-                  placeholder="Write your thoughts..."
-                  rows={4}
-                  disabled={savingEdit}
-                  className="w-full px-3.5 py-2.5 rounded-xl font-sans text-sm outline-none resize-none transition-colors"
-                  style={{
-                    background: "#F9F9FB",
-                    border: "1px solid #EAEAEF",
-                    color: "#18181B",
-                  }}
-                />
-              </div>
-            )}
+            <div>
+              <label
+                className="block font-sans text-xs font-medium mb-1.5"
+                style={{ color: "#71717A" }}
+              >
+                {card.type === "image" ? "Caption" : "Body"}
+              </label>
+              <textarea
+                value={bodyDraft}
+                onChange={(e) => setBodyDraft(e.target.value)}
+                placeholder={card.type === "image" ? "Add a caption..." : "Write your thoughts..."}
+                rows={card.type === "image" ? 3 : 4}
+                disabled={savingEdit}
+                className="w-full px-3.5 py-2.5 rounded-xl font-sans text-sm outline-none resize-none transition-colors"
+                style={{
+                  background: "#F9F9FB",
+                  border: "1px solid #EAEAEF",
+                  color: "#18181B",
+                }}
+              />
+            </div>
           </div>
 
           <div className="flex justify-end gap-2">

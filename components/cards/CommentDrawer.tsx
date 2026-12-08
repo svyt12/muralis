@@ -6,6 +6,7 @@ import { X, Send, MessageCircle, Trash2, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
 import Modal from "@/components/ui/Modal";
 import { getSupabaseClient } from "@/lib/supabase";
+import { checkContentModeration } from "@/lib/clientModeration";
 import {
   loadAuthorName,
   saveAuthorName,
@@ -154,6 +155,23 @@ export default function CommentDrawer({
     const name = authorName.trim();
     const text = content.trim();
     saveAuthorName(name);
+
+    try {
+      const mod = await checkContentModeration({
+        authorName: name,
+        body: text,
+        contextType: "comment",
+      });
+      if (!mod.allowed) {
+        toast.error(mod.reason ?? "Your comment was flagged as inappropriate.");
+        setSubmitting(false);
+        return;
+      }
+    } catch {
+      toast.error("Unable to verify comment right now. Please try again.");
+      setSubmitting(false);
+      return;
+    }
 
     // Optimistic comment
     const tempId = `temp-${Date.now()}`;

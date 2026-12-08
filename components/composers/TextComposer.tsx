@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import Modal from "@/components/ui/Modal";
 import ColorPicker from "@/components/cards/ColorPicker";
 import { getSupabaseClient } from "@/lib/supabase";
+import { checkContentModeration } from "@/lib/clientModeration";
 import { loadAuthorName, saveAuthorName, getUserId, saveMyCard } from "@/lib/utils";
 import type { Card } from "@/lib/types";
 
@@ -48,6 +50,17 @@ export default function TextComposer({
     saveAuthorName(name);
 
     try {
+      const mod = await checkContentModeration({
+        authorName: name,
+        title: title.trim() || undefined,
+        body: body.trim(),
+        contextType: "card",
+      });
+      if (!mod.allowed) {
+        toast.error(mod.reason ?? "Your post was flagged as inappropriate.");
+        return;
+      }
+
       const supabase = getSupabaseClient();
       const userId = getUserId();
       let res = await supabase
