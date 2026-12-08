@@ -35,9 +35,9 @@ export default function CardWrapper({
   const [localColor, setLocalColor] = useState(card.card_color);
   const [deleting, setDeleting] = useState(false);
 
-  // Permission rule: Creator can edit/delete any card; visitors can delete their own card or in open mode
+  // Permission rule: Board owner (creator) can edit/delete any card; visitors can only edit/delete their own cards
   const isMine = isMyCard(card);
-  const canEditOrDelete = isCreator || isMine || isCreatorOrOpen || boardMode === "open";
+  const canEditOrDelete = isCreator || isMine;
   const canDrag = isCreator; // Only the board creator can reorder cards
 
   const {
