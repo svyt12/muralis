@@ -74,6 +74,20 @@ export function getRecentBoards(): RecentBoard[] {
 }
 
 /**
+ * Remove a board from recent boards in localStorage.
+ */
+export function removeRecentBoard(boardId: string): void {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = localStorage.getItem("muralis_recent_boards");
+      const list: RecentBoard[] = raw ? JSON.parse(raw) : [];
+      const filtered = list.filter((b) => b.id !== boardId);
+      localStorage.setItem("muralis_recent_boards", JSON.stringify(filtered));
+    } catch {}
+  }
+}
+
+/**
  * Save author name to localStorage.
  */
 export function saveAuthorName(name: string): void {

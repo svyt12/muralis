@@ -64,10 +64,12 @@ ALTER TABLE public.comments ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public read boards" ON public.boards;
 DROP POLICY IF EXISTS "Public insert boards" ON public.boards;
 DROP POLICY IF EXISTS "Public update boards" ON public.boards;
+DROP POLICY IF EXISTS "Public delete boards" ON public.boards;
 
 CREATE POLICY "Public read boards" ON public.boards FOR SELECT USING (true);
 CREATE POLICY "Public insert boards" ON public.boards FOR INSERT WITH CHECK (true);
 CREATE POLICY "Public update boards" ON public.boards FOR UPDATE USING (true);
+CREATE POLICY "Public delete boards" ON public.boards FOR DELETE USING (true);
 
 DROP POLICY IF EXISTS "Public read cards" ON public.cards;
 DROP POLICY IF EXISTS "Public insert cards" ON public.cards;

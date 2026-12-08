@@ -4,9 +4,19 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import toast from "react-hot-toast";
+import Modal from "@/components/ui/Modal";
 import { getSupabaseClient } from "@/lib/supabase";
-import { generateSlug, saveCreatorToken, saveRecentBoard, getRecentBoards, type RecentBoard } from "@/lib/utils";
-import { Loader2, ArrowRight, LayoutDashboard } from "lucide-react";
+import {
+  generateSlug,
+  saveCreatorToken,
+  saveRecentBoard,
+  getRecentBoards,
+  removeRecentBoard,
+  isCreator,
+  type RecentBoard,
+} from "@/lib/utils";
+import { Loader2, ArrowRight, LayoutDashboard, Trash2 } from "lucide-react";
 
 export default function HomePage() {
   const router = useRouter();
@@ -14,10 +24,38 @@ export default function HomePage() {
   const [boardTitle, setBoardTitle] = useState("");
   const [error, setError] = useState("");
   const [recentBoards, setRecentBoards] = useState<RecentBoard[]>([]);
+  const [boardToDelete, setBoardToDelete] = useState<RecentBoard | null>(null);
+  const [deletingBoard, setDeletingBoard] = useState(false);
 
   useEffect(() => {
     setRecentBoards(getRecentBoards());
   }, []);
+
+  async function confirmDeleteBoard() {
+    if (!boardToDelete || deletingBoard) return;
+    if (!isCreator(boardToDelete.id)) return;
+
+    setDeletingBoard(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { error: dbError } = await supabase
+        .from("boards")
+        .delete()
+        .eq("id", boardToDelete.id);
+
+      if (dbError) throw dbError;
+
+      removeRecentBoard(boardToDelete.id);
+      setRecentBoards((prev) => prev.filter((b) => b.id !== boardToDelete.id));
+      setBoardToDelete(null);
+      toast.success("Board deleted");
+    } catch (err) {
+      console.error("Failed to delete board:", err);
+      toast.error("Could not delete board from server");
+    } finally {
+      setDeletingBoard(false);
+    }
+  }
 
   async function handleCreate() {
     if (loading) return;
@@ -167,25 +205,43 @@ export default function HomePage() {
               </h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {recentBoards.map((b) => (
-                <Link
-                  key={b.slug}
-                  href={`/board/${b.slug}`}
-                  className="group flex items-center justify-between p-3 rounded-xl border transition-all hover:shadow-xs"
-                  style={{
-                    background: "#FFFFFF",
-                    borderColor: "#EAEAEF",
-                  }}
-                >
-                  <span className="font-serif text-sm font-medium text-zinc-900 truncate mr-2">
-                    {b.title}
-                  </span>
-                  <ArrowRight
-                    size={14}
-                    className="text-zinc-400 group-hover:text-zinc-900 group-hover:translate-x-0.5 transition-all flex-shrink-0"
-                  />
-                </Link>
-              ))}
+              {recentBoards.map((b) => {
+                const owner = isCreator(b.id);
+                return (
+                  <div
+                    key={b.slug}
+                    className="group flex items-center justify-between rounded-xl border transition-all hover:shadow-xs"
+                    style={{
+                      background: "#FFFFFF",
+                      borderColor: "#EAEAEF",
+                    }}
+                  >
+                    <Link
+                      href={`/board/${b.slug}`}
+                      className="flex-1 flex items-center justify-between p-3 min-w-0"
+                    >
+                      <span className="font-serif text-sm font-medium text-zinc-900 truncate mr-2">
+                        {b.title}
+                      </span>
+                      <ArrowRight
+                        size={14}
+                        className="text-zinc-400 group-hover:text-zinc-900 group-hover:translate-x-0.5 transition-all flex-shrink-0"
+                      />
+                    </Link>
+                    {owner && (
+                      <button
+                        type="button"
+                        onClick={() => setBoardToDelete(b)}
+                        className="p-2 mr-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors flex-shrink-0"
+                        title="Delete board"
+                        aria-label={`Delete ${b.title}`}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </motion.div>
         )}
@@ -252,6 +308,51 @@ export default function HomePage() {
           Muralis — soft, simple, real-time boards for everyone
         </p>
       </footer>
+
+      {/* Delete board confirmation modal */}
+      <Modal
+        open={Boolean(boardToDelete)}
+        onClose={() => {
+          if (!deletingBoard) setBoardToDelete(null);
+        }}
+        title="Delete board"
+        maxWidth={400}
+      >
+        <p className="font-sans text-sm mb-5" style={{ color: "#71717A" }}>
+          Are you sure you want to delete{" "}
+          <span className="font-semibold" style={{ color: "#18181B" }}>
+            &ldquo;{boardToDelete?.title || "Untitled Board"}&rdquo;
+          </span>
+          ? All cards, comments, and reactions on this board will be permanently removed.
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={deletingBoard}
+            onClick={() => setBoardToDelete(null)}
+            className="px-4 py-2 rounded-xl font-sans text-sm font-medium transition-colors"
+            style={{
+              background: "#F4F4F6",
+              color: "#18181B",
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={deletingBoard}
+            onClick={confirmDeleteBoard}
+            className="px-4 py-2 rounded-xl font-sans text-sm font-semibold transition-colors"
+            style={{
+              background: "#DC2626",
+              color: "#FFFFFF",
+              opacity: deletingBoard ? 0.6 : 1,
+            }}
+          >
+            {deletingBoard ? "Deleting..." : "Delete"}
+          </button>
+        </div>
+      </Modal>
     </main>
   );
 }
