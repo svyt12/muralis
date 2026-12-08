@@ -100,7 +100,7 @@ export default function SectionDivider({
         <div
           {...attributes}
           {...listeners}
-          className="p-1 rounded-md cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity"
+          className="p-1 rounded-md cursor-grab active:cursor-grabbing opacity-60 group-hover:opacity-100 transition-opacity"
           style={{ color: "#A1A1AA" }}
           title="Drag to reorder section"
         >
@@ -150,7 +150,7 @@ export default function SectionDivider({
       <div className="flex-1 h-px" style={{ background: "#EAEAEF" }} />
 
       {isCreator && !editing && (
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
           <button
             type="button"
             onClick={() => {
