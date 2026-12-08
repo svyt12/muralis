@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Send, MessageCircle, Trash2, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
+import Modal from "@/components/ui/Modal";
 import { getSupabaseClient } from "@/lib/supabase";
 import {
   loadAuthorName,
@@ -35,6 +36,8 @@ export default function CommentDrawer({
   const [content, setContent] = useState("");
   const [nameBlurred, setNameBlurred] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
+  const [deletingComment, setDeletingComment] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const userId = getUserId();
 
@@ -208,27 +211,45 @@ export default function CommentDrawer({
     }
   }
 
-  async function handleDeleteComment(commentId: string) {
-    if (!card) return;
-    if (!confirm("Delete your comment?")) return;
-    setComments((prev) => prev.filter((c) => c.id !== commentId));
-    removeCardCommentRecord(card.id);
-    onCountChange?.(Math.max(0, comments.length - 1));
+  function handleDeleteComment(commentId: string) {
+    if (!card || commentId.startsWith("temp-")) return;
+    setCommentToDelete(commentId);
+  }
 
+  async function confirmDeleteComment() {
+    if (!card || !commentToDelete || deletingComment) return;
+    setDeletingComment(true);
     try {
       const supabase = getSupabaseClient();
-      const { error } = await supabase.from("comments").delete().eq("id", commentId);
+      const { data, error } = await supabase
+        .from("comments")
+        .delete()
+        .eq("id", commentToDelete)
+        .select("id");
+
       if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("No comment row deleted (check Supabase RLS delete policy)");
+      }
+
+      const nextComments = comments.filter((c) => c.id !== commentToDelete);
+      setComments(nextComments);
+      removeCardCommentRecord(card.id);
+      onCountChange?.(nextComments.length);
+      setCommentToDelete(null);
       toast.success("Comment deleted");
     } catch (err) {
       console.error("Failed to delete comment:", err);
-      toast.error("Failed to delete comment from server");
+      toast.error("Could not delete comment from server");
       fetchComments();
+    } finally {
+      setDeletingComment(false);
     }
   }
 
   return (
-    <AnimatePresence>
+    <>
+      <AnimatePresence>
       {open && card ? (
         <div className="fixed inset-0 z-50 overflow-hidden pointer-events-none">
           {/* Backdrop - lightweight solid alpha without heavy GPU blur */}
@@ -457,5 +478,47 @@ export default function CommentDrawer({
       </div>
     ) : null}
   </AnimatePresence>
+
+      {/* Delete comment confirmation modal */}
+      <Modal
+        open={Boolean(commentToDelete)}
+        onClose={() => {
+          if (!deletingComment) setCommentToDelete(null);
+        }}
+        title="Delete comment"
+        maxWidth={380}
+      >
+        <p className="font-sans text-sm mb-5" style={{ color: "#71717A" }}>
+          Are you sure you want to delete your comment? This action cannot be undone.
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={deletingComment}
+            onClick={() => setCommentToDelete(null)}
+            className="px-4 py-2 rounded-xl font-sans text-sm font-medium transition-colors"
+            style={{
+              background: "#F4F4F6",
+              color: "#18181B",
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={deletingComment}
+            onClick={confirmDeleteComment}
+            className="px-4 py-2 rounded-xl font-sans text-sm font-semibold transition-colors"
+            style={{
+              background: "#DC2626",
+              color: "#FFFFFF",
+              opacity: deletingComment ? 0.6 : 1,
+            }}
+          >
+            {deletingComment ? "Deleting..." : "Delete"}
+          </button>
+        </div>
+      </Modal>
+    </>
   );
 }
