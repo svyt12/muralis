@@ -5,6 +5,7 @@ import type { Card } from "@/lib/types";
 
 // Mark as dynamic — this route depends on runtime data (slug param + DB query)
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Server-side Supabase client (no singleton, fresh per request)
 function createServerClient() {

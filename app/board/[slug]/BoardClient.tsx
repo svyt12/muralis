@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import toast from "react-hot-toast";
 import BoardHeader from "@/components/board/BoardHeader";
 import ViewSwitcher from "@/components/board/ViewSwitcher";
 import CardGrid from "@/components/board/CardGrid";
@@ -8,6 +9,7 @@ import FloatingDock from "@/components/composers/FloatingDock";
 import TextComposer from "@/components/composers/TextComposer";
 import ImageComposer from "@/components/composers/ImageComposer";
 import CommentDrawer from "@/components/cards/CommentDrawer";
+import Modal from "@/components/ui/Modal";
 import { getSupabaseClient } from "@/lib/supabase";
 import { isCreator as checkCreator, loadViewMode, saveRecentBoard } from "@/lib/utils";
 import type { Board, Card, ViewMode } from "@/lib/types";
@@ -23,6 +25,9 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
   const [boardMode, setBoardMode] = useState(board.mode);
   const [textOpen, setTextOpen] = useState(false);
   const [imageOpen, setImageOpen] = useState(false);
+  const [sectionOpen, setSectionOpen] = useState(false);
+  const [sectionLabel, setSectionLabel] = useState("");
+  const [addingSection, setAddingSection] = useState(false);
   const [creator, setCreator] = useState(false);
   const [activeCommentCardId, setActiveCommentCardId] = useState<string | null>(null);
 
@@ -291,18 +296,25 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
     });
   }
 
-  async function handleAddSection() {
+  function openAddSection() {
     if (!creator) return;
-    const label = prompt("Section label (optional):");
+    setSectionLabel("");
+    setSectionOpen(true);
+  }
+
+  async function handleAddSection() {
+    if (!creator || addingSection) return;
+    setAddingSection(true);
     try {
       const supabase = getSupabaseClient();
+      const trimmed = sectionLabel.trim();
       const { data, error } = await supabase
         .from("cards")
         .insert({
           board_id: board.id,
           type: "section",
           author_name: "Board",
-          section_label: label?.trim() ?? null,
+          section_label: trimmed.length > 0 ? trimmed : null,
           card_color: "#FFFFFF",
           order_index: nextOrderIndex,
         })
@@ -311,8 +323,13 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
 
       if (error) throw error;
       setCards((prev) => [...prev, data].sort((a, b) => a.order_index - b.order_index));
+      setSectionOpen(false);
+      toast.success("Section added");
     } catch (err) {
       console.error("Failed to add section:", err);
+      toast.error("Could not add section");
+    } finally {
+      setAddingSection(false);
     }
   }
 
@@ -408,10 +425,74 @@ export default function BoardClient({ board, initialCards }: BoardClientProps) {
       <FloatingDock
         onAddText={() => setTextOpen(true)}
         onAddImage={() => setImageOpen(true)}
-        onAddSection={handleAddSection}
+        onAddSection={openAddSection}
         visible={isCreatorOrOpen}
         isCreator={creator}
       />
+
+      {/* Add section modal */}
+      <Modal
+        open={sectionOpen}
+        onClose={() => {
+          if (!addingSection) setSectionOpen(false);
+        }}
+        title="Add section"
+        maxWidth={420}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAddSection();
+          }}
+        >
+          <label
+            className="block font-sans text-xs font-medium mb-1.5"
+            style={{ color: "#71717A" }}
+          >
+            Section label (optional)
+          </label>
+          <input
+            type="text"
+            value={sectionLabel}
+            onChange={(e) => setSectionLabel(e.target.value)}
+            placeholder="e.g. Inspiration, Ideas, Week 1"
+            autoFocus
+            disabled={addingSection}
+            className="w-full px-3.5 py-2.5 rounded-xl font-sans text-sm outline-none transition-colors mb-5"
+            style={{
+              background: "#F9F9FB",
+              border: "1px solid #EAEAEF",
+              color: "#18181B",
+            }}
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={addingSection}
+              onClick={() => setSectionOpen(false)}
+              className="px-4 py-2 rounded-xl font-sans text-sm font-medium transition-colors"
+              style={{
+                background: "#F4F4F6",
+                color: "#18181B",
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={addingSection}
+              className="px-4 py-2 rounded-xl font-sans text-sm font-semibold transition-colors"
+              style={{
+                background: "#18181B",
+                color: "#FFFFFF",
+                opacity: addingSection ? 0.6 : 1,
+              }}
+            >
+              {addingSection ? "Adding..." : "Add section"}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Composers */}
       <TextComposer

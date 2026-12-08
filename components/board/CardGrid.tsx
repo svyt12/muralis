@@ -16,6 +16,7 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { getSupabaseClient } from "@/lib/supabase";
 import StreamView from "./StreamView";
 import MoodboardView from "./MoodboardView";
@@ -85,6 +86,7 @@ export default function CardGrid({
     const newIndex = cards.findIndex((c) => c.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
 
+    const prevCards = cards;
     const reordered = arrayMove(cards, oldIndex, newIndex);
 
     // Assign new order_index values
@@ -98,15 +100,20 @@ export default function CardGrid({
     // Persist to Supabase
     try {
       const supabase = getSupabaseClient();
-      const updates = updated.map((card) =>
-        supabase
-          .from("cards")
-          .update({ order_index: card.order_index })
-          .eq("id", card.id)
+      const results = await Promise.all(
+        updated.map((card) =>
+          supabase
+            .from("cards")
+            .update({ order_index: card.order_index })
+            .eq("id", card.id)
+        )
       );
-      await Promise.all(updates);
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
     } catch (err) {
       console.error("Failed to persist card order:", err);
+      onCardsChange(prevCards);
+      toast.error("Could not save card order");
     }
   }
 

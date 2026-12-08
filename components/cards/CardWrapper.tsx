@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trash2, Palette, GripVertical } from "lucide-react";
 import toast from "react-hot-toast";
 import ColorPicker from "./ColorPicker";
+import Modal from "@/components/ui/Modal";
 import { getSupabaseClient } from "@/lib/supabase";
 import { isMyCard, removeMyCard } from "@/lib/utils";
 import type { Card } from "@/lib/types";
@@ -32,8 +33,13 @@ export default function CardWrapper({
 }: CardWrapperProps) {
   const [hovered, setHovered] = useState(false);
   const [showColorPicker, setShowColorPicker] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [localColor, setLocalColor] = useState(card.card_color);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setLocalColor(card.card_color);
+  }, [card.card_color]);
 
   // Permission rule: Board owner (creator) can edit/delete any card; visitors can only edit/delete their own cards
   const isMine = isMyCard(card);
@@ -60,34 +66,37 @@ export default function CardWrapper({
 
   async function handleColorChange(color: string) {
     if (!canEditOrDelete) return;
+    const prevColor = localColor;
     setLocalColor(color);
     setShowColorPicker(false);
-    if (onColorChange) onColorChange(card.id, color);
+    onColorChange?.(card.id, color);
     try {
       const supabase = getSupabaseClient();
-      await supabase
+      const { error } = await supabase
         .from("cards")
         .update({ card_color: color })
         .eq("id", card.id);
+      if (error) throw error;
     } catch (err) {
       console.error("Failed to update card color:", err);
+      setLocalColor(prevColor);
+      onColorChange?.(card.id, prevColor);
+      toast.error("Could not save card color");
     }
   }
 
-  async function handleDelete() {
+  async function confirmDelete() {
     if (!canEditOrDelete || !onDelete || deleting) return;
-    const confirmDelete = window.confirm("Are you sure you want to delete this card?");
-    if (!confirmDelete) return;
-
     setDeleting(true);
-    removeMyCard(card.id);
-    onDelete(card.id);
-    toast.success("Card deleted");
-
     try {
       const supabase = getSupabaseClient();
       const { error } = await supabase.from("cards").delete().eq("id", card.id);
       if (error) throw error;
+
+      removeMyCard(card.id);
+      setShowDeleteModal(false);
+      onDelete(card.id);
+      toast.success("Card deleted");
     } catch (err) {
       console.error("Failed to delete card:", err);
       toast.error("Could not delete card from server");
@@ -145,7 +154,7 @@ export default function CardWrapper({
             {/* Delete button */}
             <button
               type="button"
-              onClick={handleDelete}
+              onClick={() => setShowDeleteModal(true)}
               disabled={deleting}
               className="p-1.5 rounded-lg transition-colors hover:bg-red-50 hover:text-red-600 shadow-xs"
               style={{
@@ -153,7 +162,7 @@ export default function CardWrapper({
                 border: "1px solid #EAEAEF",
                 color: "#71717A",
               }}
-              title="Delete your card"
+              title="Delete card"
             >
               <Trash2 size={13} />
             </button>
@@ -183,6 +192,47 @@ export default function CardWrapper({
         {/* Card content */}
         {children}
       </div>
+
+      {/* Delete confirmation modal */}
+      <Modal
+        open={showDeleteModal}
+        onClose={() => {
+          if (!deleting) setShowDeleteModal(false);
+        }}
+        title="Delete card"
+        maxWidth={400}
+      >
+        <p className="font-sans text-sm mb-5" style={{ color: "#71717A" }}>
+          Are you sure you want to delete this card? This action cannot be undone.
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={() => setShowDeleteModal(false)}
+            className="px-4 py-2 rounded-xl font-sans text-sm font-medium transition-colors"
+            style={{
+              background: "#F4F4F6",
+              color: "#18181B",
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={confirmDelete}
+            className="px-4 py-2 rounded-xl font-sans text-sm font-semibold transition-colors"
+            style={{
+              background: "#DC2626",
+              color: "#FFFFFF",
+              opacity: deleting ? 0.6 : 1,
+            }}
+          >
+            {deleting ? "Deleting..." : "Delete"}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
