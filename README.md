@@ -18,6 +18,7 @@ cp .env.local.example .env.local
 Fill in your credentials from **Supabase > Project Settings > API**:
 - `NEXT_PUBLIC_SUPABASE_URL` — your project URL
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — your `anon` / public key
+- `GEMINI_API_KEY` - your Gemini key
 
 ### 3. Install & Run Locally
 ```bash
